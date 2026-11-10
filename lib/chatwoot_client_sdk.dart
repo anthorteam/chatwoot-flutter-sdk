@@ -7,3 +7,4 @@ export 'package:chatwoot_client_sdk/ui/webview_widget/chatwoot_widget.dart';
 
 export 'chatwoot_callbacks.dart';
 export 'chatwoot_client.dart';
+export 'chatwoot_session.dart';

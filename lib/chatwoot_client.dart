@@ -9,9 +9,14 @@ import 'package:chatwoot_client_sdk/data/remote/requests/chatwoot_new_message_re
 import 'package:chatwoot_client_sdk/di/modules.dart';
 import 'package:chatwoot_client_sdk/chatwoot_parameters.dart';
 import 'package:chatwoot_client_sdk/repository_parameters.dart';
+import 'package:dio/dio.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'data/local/local_storage.dart';
+import 'session/chatwoot_cable.dart';
+import 'session/chatwoot_contact_session.dart';
+import 'session/chatwoot_encrypted_store.dart';
+import 'session/chatwoot_session_client.dart';
 
 /// Represents a chatwoot client instance. All chatwoot operations (Example: sendMessages) are
 /// passed through chatwoot client. For more info visit
@@ -114,6 +119,31 @@ class ChatwootClient {
 
     return client;
   }
+
+  /// Creates a [ChatwootSessionClient] for a contact session that already
+  /// exists (F1): [session] carries the base url, the inbox identifier, the
+  /// contact `source_id`, the `pubsub_token` and, optionally, the conversation
+  /// to resume. No contact is created.
+  ///
+  /// [dio] is the HTTP client used for every public API call; pass one without
+  /// authentication interceptors of your own app. When omitted, a plain [Dio]
+  /// is created.
+  ///
+  /// With [enablePersistence] `false` nothing is written to disk. With it
+  /// `true`, messages are kept only when an encrypted [store] is given (F8).
+  static ChatwootSessionClient fromSession({
+    required ChatwootContactSession session,
+    Dio? dio,
+    bool enablePersistence = true,
+    ChatwootEncryptedStore? store,
+    ChatwootCableChannelFactory? channelFactory,
+  }) => ChatwootSessionClient(
+    session: session,
+    dio: dio ?? Dio(),
+    isPersistenceEnabled: enablePersistence,
+    store: store,
+    channelFactory: channelFactory,
+  );
 
   static final _keySeparator = "|||";
 
