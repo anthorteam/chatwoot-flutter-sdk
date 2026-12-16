@@ -23,11 +23,21 @@ class ChatwootContactSession {
   /// Conversation to resume, when the session already has one.
   final int? conversationId;
 
+  /// The contact `identifier` checked by Chatwoot's identity validation
+  /// (HMAC). Sent together with [identifierHash], never alone.
+  final String? identifier;
+
+  /// HMAC of [identifier] computed by the backend with the inbox `hmac_token`.
+  /// The SDK never computes it: it only forwards the value it received.
+  final String? identifierHash;
+
   const ChatwootContactSession({
     required this.baseUrl,
     required this.inboxIdentifier,
     required this.contactIdentifier,
     required this.pubsubToken,
     this.conversationId,
+    this.identifier,
+    this.identifierHash,
   });
 }

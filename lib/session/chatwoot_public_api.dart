@@ -30,16 +30,44 @@ class ChatwootPublicApi {
   String _conversationPath(int conversationId) =>
       '$_contactPath/conversations/$conversationId';
 
+  /// `identifier` + `identifier_hash` for the calls with a contact, required
+  /// by Chatwoot when the inbox has identity validation (HMAC) on. Empty
+  /// unless BOTH are present and non-empty: half a pair is never sent. Goes in
+  /// the query of GETs and in the body of the other calls, because Chatwoot
+  /// reads it from `params` (never from a header).
+  Map<String, String> get _identity {
+    final identifier = session.identifier;
+    final hash = session.identifierHash;
+    if (identifier == null || identifier.isEmpty) return const {};
+    if (hash == null || hash.isEmpty) return const {};
+    return <String, String>{'identifier': identifier, 'identifier_hash': hash};
+  }
+
+  /// Body of the POSTs that carry nothing but the identity: `null` (no body,
+  /// as before) when there is no pair.
+  Map<String, String>? get _identityBody =>
+      _identity.isEmpty ? null : _identity;
+
   /// `GET /contacts/{contact}/conversations`.
   Future<List<Map<String, dynamic>>> listConversations() async => _list(
-    await _send(() => _dio.get<dynamic>('$_contactPath/conversations')),
+    await _send(
+      () => _dio.get<dynamic>(
+        '$_contactPath/conversations',
+        queryParameters: _identity,
+      ),
+    ),
   );
 
   /// `GET /contacts/{contact}/conversations/{id}`: resumes a conversation by
   /// id (F2).
   Future<Map<String, dynamic>> getConversation(int conversationId) async =>
       _map(
-        await _send(() => _dio.get<dynamic>(_conversationPath(conversationId))),
+        await _send(
+          () => _dio.get<dynamic>(
+            _conversationPath(conversationId),
+            queryParameters: _identity,
+          ),
+        ),
       );
 
   /// `POST /contacts/{contact}/conversations`, optionally with
@@ -52,6 +80,7 @@ class ChatwootPublicApi {
         '$_contactPath/conversations',
         data: <String, dynamic>{
           if (customAttributes != null) 'custom_attributes': customAttributes,
+          ..._identity,
         },
       ),
     ),
@@ -68,6 +97,7 @@ class ChatwootPublicApi {
         '${_conversationPath(conversationId)}/messages',
         queryParameters: <String, dynamic>{
           if (before != null) 'before': before,
+          ..._identity,
         },
       ),
     ),
@@ -82,7 +112,11 @@ class ChatwootPublicApi {
     await _send(
       () => _dio.post<dynamic>(
         '${_conversationPath(conversationId)}/messages',
-        data: <String, dynamic>{'content': content, 'echo_id': echoId},
+        data: <String, dynamic>{
+          'content': content,
+          'echo_id': echoId,
+          ..._identity,
+        },
       ),
     ),
   );
@@ -103,6 +137,7 @@ class ChatwootPublicApi {
     if (content != null && content.isNotEmpty) {
       form.fields.add(MapEntry('content', content));
     }
+    form.fields.addAll(_identity.entries);
     return _map(
       await _send(
         () => _dio.post<dynamic>(
@@ -131,6 +166,7 @@ class ChatwootPublicApi {
               if (feedbackMessage != null) 'feedback_message': feedbackMessage,
             },
           },
+          ..._identity,
         },
       ),
     ),
@@ -141,6 +177,7 @@ class ChatwootPublicApi {
     await _send(
       () => _dio.post<dynamic>(
         '${_conversationPath(conversationId)}/toggle_status',
+        data: _identityBody,
       ),
     );
   }
@@ -151,7 +188,10 @@ class ChatwootPublicApi {
     await _send(
       () => _dio.post<dynamic>(
         '${_conversationPath(conversationId)}/toggle_typing',
-        data: <String, dynamic>{'typing_status': typing ? 'on' : 'off'},
+        data: <String, dynamic>{
+          'typing_status': typing ? 'on' : 'off',
+          ..._identity,
+        },
       ),
     );
   }
@@ -161,6 +201,7 @@ class ChatwootPublicApi {
     await _send(
       () => _dio.post<dynamic>(
         '${_conversationPath(conversationId)}/update_last_seen',
+        data: _identityBody,
       ),
     );
   }
